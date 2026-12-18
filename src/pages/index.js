@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import { ME, STOPS } from '../line/content';
+import { useLang } from '../line/i18n';
 import { createTrack } from '../line/track';
 import Header from '../components/line/Header';
 import Stop from '../components/line/Stop';
@@ -10,11 +11,14 @@ import Chat from '../components/line/Chat';
 import Pins from '../components/line/Pins';
 import DriveHud from '../components/line/DriveHud';
 import useMissions from '../components/line/useMissions';
+import Summary from '../components/line/Summary';
 
 const title = `${ME.name}, AI Lead`;
-const description = 'AI Lead at PT Kaldu Sari Nabati Indonesia. Ride the line through agentic AI platforms, data products and hackathon wins.';
+const description = 'AI Lead at PT Kaldu Sari Nabati Indonesia. 8+ years in data and AI: agentic AI platforms, document AI, fraud analytics and a 1st-place hackathon win.';
+const og = `${ME.siteUrl}/og.jpg`;
 
 export default function Home() {
+  const { t, STOPS: TEXT } = useLang();
   const canvas = useRef(null), marker = useRef(null), listOpen = useRef(false), panelOpen = useRef(false);
   const world = useRef(null), pinRefs = useRef([]);
   const [driving, setDriving] = useState(false);
@@ -30,7 +34,15 @@ export default function Home() {
   const [detail, setDetail] = useState(null);
   const [chat, setChat] = useState(false);
   const [question, setQuestion] = useState(null);
-  listOpen.current = list;
+  const [summary, setSummary] = useState(false);
+  // Night is a choice the visitor makes; it is remembered.
+  const [night, setNight] = useState(false);
+  useEffect(() => { if (localStorage.getItem('line.night') === 'on') setNight(true); }, []);
+  const changeNight = on => { setNight(on); localStorage.setItem('line.night', on ? 'on' : 'off'); };
+  useEffect(() => { document.documentElement.classList.toggle('night', night); world.current?.setNight(night); }, [night, ready]);
+  // Loading: the engine download, then building the city, then the first frame.
+  const [load, setLoad] = useState({ pct: 8, step: 'loading' });
+  listOpen.current = list || summary;
   panelOpen.current = Boolean(detail);
 
   useEffect(() => {
@@ -44,17 +56,22 @@ export default function Home() {
     const world3d = world;
     onMove(track.read().u);
 
-    import('../line/engine').then(({ startWorld }) => {
+    setLoad({ pct: 22, step: 'loading' });
+    import('../line/engine').then(async ({ startWorld }) => {
+      if (gone) return;
+      // Let the page paint the new step before the city is built, which holds the thread for a moment.
+      setLoad({ pct: 64, step: 'building' });
+      await new Promise(done => requestAnimationFrame(() => setTimeout(done, 30)));
       if (gone) return;
       world3d.current = startWorld({
-        canvas: canvas.current, track, onMove, onReady: () => { root.classList.add('ready'); setReady(true); }, onDrive: setDash,
+        canvas: canvas.current, track, onMove, onReady: () => { root.classList.add('ready'); setReady(true); setLoad({ pct: 100, step: 'almost' }); }, onDrive: setDash,
         pins: () => pinRefs.current, isPaused: () => listOpen.current, hasPanel: () => panelOpen.current,
       });
       stop = () => { world3d.current.stop(); world3d.current = null; };
     }).catch(error => {
       if (gone) return;
       console.warn('3D view unavailable, showing text only.', error);
-      root.classList.add('no-3d');
+      root.classList.add('no-3d'); setLoad(null);
       const update = () => onMove(track.nearest());
       addEventListener('scroll', update, { passive: true });
       addEventListener('resize', update);
@@ -170,56 +187,95 @@ export default function Home() {
   }, []);
   const ask = text => { setDetail(null); setChat(true); setQuestion({ text }); };
 
+  /* ---------- Links that open a place: #paper scrolls to a station, #work/paper opens its story, #summary the summary ---------- */
+  useEffect(() => {
+    const open = () => {
+      const hash = decodeURIComponent(location.hash.slice(1));
+      if (hash === 'summary') { setSummary(true); return; }
+      const work = hash.match(/^work\/([\w-]+)$/);
+      const i = work ? STOPS.findIndex(x => x.id === work[1]) : -1;
+      if (i > 0) { goTo(i); setDetail(STOPS[i].id); }
+    };
+    open();
+    addEventListener('hashchange', open);
+    return () => removeEventListener('hashchange', open);
+  }, [goTo]);
+  // The address bar always holds a link to what is on screen, ready to copy and forward.
+  useEffect(() => {
+    if (driving) return;
+    const hash = summary ? '#summary' : detail ? `#work/${detail}` : active > 0 ? `#${STOPS[active].id}` : '';
+    if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname + location.search);
+  }, [active, detail, summary, driving]);
+
   return (
     <>
       <Head>
         <title>{title}</title>
         <meta name="description" content={description} />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="theme-color" content="#dbe4ea" />
+        <meta name="theme-color" content={night ? '#121b2b' : '#dbe4ea'} />
+        <meta property="og:type" content="website" />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
+        <meta property="og:image" content={og} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="The Data Line: a 3D city where a train visits one station per job" />
+        {ME.siteUrl && <meta property="og:url" content={ME.siteUrl} />}
+        {ME.siteUrl && <link rel="canonical" href={ME.siteUrl} />}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={og} />
         <link rel="icon" href="/line/icon.svg" type="image/svg+xml" />
       </Head>
-      <a className="skip" href="#central">Skip to content</a>
+      <a className="skip" href="#central">{t('skip')}</a>
       <canvas id="world" ref={canvas} aria-hidden="true" />
-      <Header active={active} markerRef={marker} onList={() => setList(true)} onDrive={driving ? stopDrive : startDrive} driving={driving} />
+      <Header active={active} markerRef={marker} onList={() => setList(true)} onDrive={driving ? stopDrive : startDrive} driving={driving} onSummary={() => setSummary(true)} night={night} onNight={changeNight} />
       <Pins pinRefs={pinRefs} onPick={pick} driving={driving} waitingAt={driving ? missions.waitingAt : null} />
       {driving && <DriveHud state={dash} api={() => world.current} onDetail={setDetail} onExit={stopDrive} autoOpen={autoOpen} onAutoOpen={changeAutoOpen} missions={missions} />}
       {tour && (
         <div className="tour" role="status">
-          <span className="label">Tour {tour.at} of {tour.total}</span>
-          <strong>{tour.name}</strong>
-          <button className="btn small ghost" type="button" onClick={stopTour}>Stop tour</button>
+          <span className="label">{t('tourOf', { at: tour.at, total: tour.total })}</span>
+          <strong>{TEXT[tour.at].name}</strong>
+          <button className="btn small ghost" type="button" onClick={stopTour}>{t('stopTour')}</button>
         </div>
       )}
       <div className="scroll-hint needs-3d" aria-hidden="true">
         <span className="mouse"><i /></span>
-        <span className="for-mouse">Scroll down to move the train</span>
-        <span className="for-touch">Swipe up to move the train</span>
+        <span className="for-mouse">{t('scrollMouse')}</span>
+        <span className="for-touch">{t('scrollTouch')}</span>
       </div>
+      {load && (
+        <div className={`loader${load.pct >= 100 ? ' done' : ''}`} role="status" aria-live="polite" onTransitionEnd={e => { if (e.target === e.currentTarget && load.pct >= 100) setLoad(null); }}>
+          <span>{t(load.step)}<b>{load.pct}%</b></span>
+          <i aria-hidden="true"><em style={{ width: `${load.pct}%` }} /></i>
+        </div>
+      )}
 
       <main>
         <section className="stop hero" id="central">
           <div className="stick">
             <div className="hero-copy">
-              <h1>From raw data to working AI.</h1>
-              <p>I’m {ME.name}, AI Lead at PT Kaldu Sari Nabati Indonesia. Ride the line through the work that got me here.</p>
+              <h1>{t('heroTitle')}</h1>
+              <p>{t('heroText', { name: ME.name })}</p>
               <div className="row">
-                <button className="btn needs-3d" type="button" onClick={startTour}>Take the 1-minute tour</button>
-                <button className="btn ghost needs-3d" type="button" onClick={startDrive}>Drive the train</button>
-                <a className="btn ghost" href={ME.cv.href} download={ME.cv.file}>Download CV</a>
+                <button className="btn" type="button" onClick={() => setSummary(true)}>{t('summaryBtn')}</button>
+                <button className="btn ghost needs-3d" type="button" onClick={startTour}>{t('tourBtn')}</button>
+                <button className="btn ghost needs-3d" type="button" onClick={startDrive}>{t('driveBtn')}</button>
+                <a className="btn ghost" href={ME.cv.href} download={ME.cv.file}>{t('cv')}</a>
               </div>
-              <p className="alt">Prefer reading? <button className="linky" type="button" onClick={() => setList(true)}>Open the list view</button></p>
+              <p className="alt">{t('preferReading')} <button className="linky" type="button" onClick={() => setList(true)}>{t('openList')}</button></p>
             </div>
           </div>
         </section>
-        {STOPS.slice(1).map(s => <Stop key={s.id} stop={s} onDetail={setDetail} />)}
+        {TEXT.slice(1).map(s => <Stop key={s.id} stop={s} onDetail={setDetail} />)}
       </main>
 
       <Chat open={chat} setOpen={setChat} active={active} question={question} onDetail={openDetail} />
       <Detail id={detail} onChange={openDetail} onClose={() => setDetail(null)} onAsk={ask} />
       <ListView open={list} onClose={() => setList(false)} />
+      <Summary open={summary} onClose={() => setSummary(false)} onOpen={openDetail} />
     </>
   );
 }

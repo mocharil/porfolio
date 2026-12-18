@@ -403,6 +403,86 @@ html.scrolled .scroll-hint, html.driving .scroll-hint, .no-3d .scroll-hint { opa
   .flow li:last-child::before { display: none; }
 }
 
+
+/* ---------- Header toggles: language and night ---------- */
+.toggles { display: flex; gap: .35rem; }
+.icon-btn { display: grid; place-items: center; width: 40px; height: 44px; border: 1px solid #cdd3db; border-radius: 10px; background: var(--paper); color: var(--ink); font: 650 .82rem/1 var(--display); letter-spacing: .04em; cursor: pointer; box-shadow: var(--lift); }
+.icon-btn:hover { border-color: var(--ink); }
+.summary-toggle { white-space: nowrap; }
+
+/* ---------- Loading ---------- */
+.loader { position: fixed; left: 50%; bottom: 1.6rem; z-index: 4; translate: -50% 0; width: min(22rem, 86vw); padding: .7rem 1rem .8rem; border-radius: 14px; background: rgba(15, 27, 45, .84); color: #fff; box-shadow: var(--lift); transition: opacity .6s .3s, translate .6s .3s; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.loader span { display: flex; justify-content: space-between; gap: 1rem; font: 600 .9rem/1.2 var(--display); }
+.loader b { font-variant-numeric: tabular-nums; color: var(--gold); }
+.loader i { display: block; height: 4px; margin-top: .55rem; border-radius: 4px; background: rgba(255, 255, 255, .18); overflow: hidden; }
+.loader em { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), #f4d48a); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+.loader.done { opacity: 0; translate: -50% 10px; pointer-events: none; }
+html:not(.ready) .scroll-hint { opacity: 0; }
+
+/* ---------- Case study ---------- */
+.star { margin-top: .4rem; }
+.star dl { margin: .7rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.star dl > div { padding: .85rem 1rem .95rem; border: 1px solid var(--hair); border-radius: 12px; background: var(--soft); }
+.star dt { font: 650 .74rem/1.2 var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.star dd { margin: .35rem 0 0; color: var(--ink-2); font-size: .96rem; }
+.star .action { grid-column: 1 / -1; }
+.star .result { grid-column: 1 / -1; background: #fff7ea; border-color: #f0d7a6; border-left: 3px solid var(--gold); }
+.star .result dd { color: var(--ink); font-weight: 600; }
+.list .result { margin: .45rem 0 0; color: var(--ink); }
+
+/* ---------- Quotes ---------- */
+.quotes { display: grid; gap: .8rem; margin-top: .6rem; }
+.quotes figure { margin: 0; padding: 1rem 1.15rem; border-left: 3px solid var(--accent); background: var(--soft); border-radius: 0 12px 12px 0; }
+.quotes blockquote { margin: 0; font: 500 1.02rem/1.5 var(--text); color: var(--ink); }
+.quotes figcaption { margin-top: .55rem; display: flex; flex-wrap: wrap; gap: .2rem .6rem; font: 600 .9rem/1.2 var(--display); }
+.quotes figcaption span { color: var(--muted); font-weight: 500; }
+.sheet-head .copy { margin-left: auto; }
+.sheet-head .copy + .btn { margin-left: 0; }
+
+/* ---------- The 30-second summary ---------- */
+.summary { width: min(60rem, 94vw); height: auto; max-height: min(92vh, 92svh); margin: auto; border-radius: 18px; box-shadow: 0 30px 90px -30px rgba(15, 27, 45, .6); overflow: auto; scrollbar-width: thin; }
+.summary[open] { animation: pop .3s cubic-bezier(.2, .8, .2, 1); }
+@keyframes pop { from { opacity: 0; scale: .97; } }
+.summary::backdrop { background: rgba(15, 27, 45, .5); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.sum-in { padding: 1.2rem clamp(1.1rem, 3vw, 2.2rem) 1.6rem; display: grid; gap: 1rem; }
+.sum-head { display: flex; align-items: center; gap: .6rem; }
+.sum-head .label { margin-right: auto; color: var(--accent); font: 700 .76rem/1.2 var(--display); letter-spacing: .1em; text-transform: uppercase; }
+.sum-who { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; }
+.sum-who h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); }
+.sum-who img { flex: none; width: auto; height: 46px; object-fit: contain; }
+.sum-role { margin-top: .35rem; font: 600 1.08rem/1.35 var(--display); color: var(--ink-2); }
+.sum-meta { margin-top: .3rem; display: flex; flex-wrap: wrap; gap: .3rem 1rem; color: var(--muted); font: 500 .92rem/1.3 var(--display); }
+.sum-meta span + span::before { content: "·"; margin-right: 1rem; }
+.sum-headline { font: 600 1.25rem/1.35 var(--display); letter-spacing: -.01em; color: var(--ink); }
+.summary h3 { margin-top: .4rem; }
+.sum-impact { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.sum-impact button { width: 100%; height: 100%; display: grid; align-content: start; gap: .3rem; padding: .85rem 1rem; border: 1px solid var(--hair); border-radius: 12px; background: var(--soft); text-align: left; color: var(--ink-2); font: 500 .9rem/1.35 var(--text); cursor: pointer; transition: border-color .15s, background .15s; }
+.sum-impact button:hover, .sum-impact button:focus-visible { border-color: var(--ink); background: #fff; }
+.sum-impact strong { font: 700 1.75rem/1 var(--display); letter-spacing: -.02em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.sum-cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 1.6rem; }
+.sum-cols section { display: grid; align-content: start; gap: .7rem; }
+.sum-career { list-style: none; margin: 0; padding: 0; border-left: 2px solid #c3cad3; }
+.sum-career button { position: relative; width: 100%; display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: .7rem; padding: .5rem .2rem .5rem 1rem; border: 0; background: none; text-align: left; color: var(--ink); cursor: pointer; border-radius: 0 10px 10px 0; }
+.sum-career button::before { content: ""; position: absolute; left: -7px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; border: 2px solid var(--ink-2); background: #fff; }
+.sum-career li:first-child button::before { background: var(--accent); border-color: var(--accent); }
+.sum-career button:hover, .sum-career button:focus-visible { background: var(--soft); }
+.sum-career img, .sum-career i { width: 30px; height: 30px; object-fit: contain; }
+.sum-career span { display: grid; gap: .1rem; min-width: 0; }
+.sum-career strong { font: 600 .98rem/1.2 var(--display); }
+.sum-career em { font: 500 .86rem/1.25 var(--text); font-style: normal; color: var(--muted); }
+.sum-career time { font: 500 .8rem/1.2 var(--display); color: var(--muted); white-space: nowrap; text-align: right; }
+.sum-strengths { margin: 0; padding-left: 1.1rem; display: grid; gap: .3rem; color: var(--ink-2); }
+.sum-strengths li::marker { color: var(--accent); }
+.sum-edu { color: var(--ink-2); }
+.sum-foot { text-align: center; }
+
+/* ---------- Night ---------- */
+html.night { --sky: #121b2b; }
+html.night .loader { background: rgba(8, 14, 26, .9); }
+html.night .hero-copy h1, html.night .hero-copy > p:not(.alt) { color: #fff; text-shadow: 0 2px 18px rgba(5, 10, 20, .65); }
+html.night .hero-copy .alt { color: #d5deea; }
+html.night .hero-copy .alt .linky { color: #fff; }
+
 /* No WebGL: a plain page, no empty scroll space */
 .no-3d .stop { height: auto; }
 .no-3d .stick { position: static; height: auto; padding-block: 6rem 2rem; }
@@ -411,4 +491,29 @@ html.scrolled .scroll-hint, html.driving .scroll-hint, .no-3d .scroll-hint { opa
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
+}
+
+/* Small screens, for the summary, case study, toggles and loader (kept last so they win) */
+@media (max-width: 700px) {
+  .summary-toggle { display: none; }
+  .icon-btn { width: 36px; }
+  .sum-impact { grid-template-columns: 1fr 1fr; }
+  .sum-impact button { padding: .7rem .8rem; }
+  .sum-cols { grid-template-columns: 1fr; gap: .8rem; }
+  .sum-meta span + span::before { content: none; }
+  .star dl { grid-template-columns: 1fr; }
+  .loader { bottom: 4.6rem; }
+}
+@media (max-width: 480px) {
+  html:not(.driving) .drive-toggle { display: none; }
+  .toggles { gap: .25rem; }
+  .icon-btn { width: 34px; font-size: .76rem; }
+  .summary { width: 100vw; max-height: 100svh; max-height: 100dvh; border-radius: 0; }
+  .sum-head .label { font-size: .7rem; }
+  .sum-head .btn { padding-inline: .7rem; }
+  .sum-who img { height: 30px; }
+  .sum-impact strong { font-size: 1.4rem; }
+  .sum-impact span { font-size: .84rem; }
+  .sum-career button { grid-template-columns: 30px 1fr; }
+  .sum-career time { display: none; }
 }

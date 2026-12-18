@@ -49,6 +49,27 @@ function crowd(scene, count) {
   };
 }
 
+/* Lamps on every platform and around the plaza. The posts stand by day; the glow shows by night. */
+export function buildLamps(scene) {
+  const posts = new Kit(), spots = [];
+  const lamp = (x, y, z) => { posts.cyl(x, y, z, 0.05, 2.2, '#3b3f46', { seg: 6 }).box(x, y + 2.2, z, 0.32, 0.1, 0.32, '#3b3f46'); spots.push(x, y + 2.1, z); };
+  PLATFORMS.forEach(p => {
+    const c = Math.cos(p.ry), s = Math.sin(p.ry);
+    for (let k = -1.5; k <= 1.5; k++) { const lx = k * (p.len / 4.6), lz = p.edge - 2.1; lamp(p.x + lx * c + lz * s, 0.7, p.z - lx * s + lz * c); }
+  });
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; lamp(3 + Math.cos(a) * 19.4, 0.1, -18 + Math.sin(a) * 19.4); }
+  scene.add(posts.build({ shadow: false }));
+
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const ctx = c.getContext('2d'), g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,240,210,1)'); g.addColorStop(0.18, 'rgba(255,205,135,.85)'); g.addColorStop(1, 'rgba(255,170,80,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3));
+  const material = new THREE.PointsMaterial({ size: 4.2, map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, color: '#ffd9a0' });
+  const glow = new THREE.Points(geometry, material); glow.visible = false; scene.add(glow);
+  return t => { material.opacity = t; glow.visible = t > 0.01; };
+}
+
 export function buildPeople(scene) {
   /* ---------- Passengers: they pace the platform, board when a train stops, and others step off ---------- */
   const PER = 12, waiting = crowd(scene, PLATFORMS.length * PER);

@@ -1,14 +1,15 @@
-import { ME, STOPS } from '../../line/content';
+import { useLang } from '../../line/i18n';
 import Stack from './Stack';
 
 export const Logo = ({ src, alt, w, h }) => <img src={src} alt={alt} width={w} height={h} />;
 
 function Awards({ stop }) {
+  const { t } = useLang();
   return (
     <>
-      <p className="stat"><strong>1st</strong><span>Sectors Hackathon 2026, with Gali</span><Logo src="/line/sectors.svg" alt="Sectors" w={44} h={50} /></p>
+      <p className="stat"><strong>{t('first')}</strong><span>{t('galiWin')}</span><Logo src="/line/sectors.svg" alt="Sectors" w={44} h={50} /></p>
       <table>
-        <caption className="sr">Other results</caption>
+        <caption className="sr">{t('otherResults')}</caption>
         <tbody>
           {stop.awards.map(a => (
             <tr key={a.name}><td>{a.rank}</td><th scope="row">{a.name} {a.logo && <Logo {...a.logo} />}</th><td>{a.year}</td></tr>
@@ -20,7 +21,8 @@ function Awards({ stop }) {
 }
 
 export default function Stop({ stop, onDetail }) {
-  const next = STOPS[STOPS.indexOf(stop) + 1];
+  const { t, ME, STOPS } = useLang();
+  const next = STOPS[STOPS.findIndex(s => s.id === stop.id) + 1];
   const { card = {} } = stop;
   return (
     <section className={`stop${stop.last ? ' last' : ''}`} id={stop.id} aria-labelledby={`${stop.id}-title`}>
@@ -36,10 +38,10 @@ export default function Stop({ stop, onDetail }) {
             {stop.board && <Awards stop={stop} />}
             <Stack items={stop.detail?.stack} compact />
             <div className="row">
-              <button className="btn" type="button" onClick={() => onDetail(stop.id)}>See the work</button>
+              <button className="btn" type="button" onClick={() => onDetail(stop.id)}>{t('seeWork')}</button>
               {stop.last
-                ? <><a className="btn ghost" href={ME.cv.href} download={ME.cv.file}>Download CV</a><a className="btn ghost" href={`mailto:${ME.email}`}>Email me</a><a className="btn ghost" href={ME.linkedin} target="_blank" rel="noopener">LinkedIn</a></>
-                : <a className="next" href={`#${next.id}`}>Next: {next.name}</a>}
+                ? <><a className="btn ghost" href={ME.cv.href} download={ME.cv.file}>{t('cv')}</a><a className="btn ghost" href={`mailto:${ME.email}`}>{t('emailMe')}</a><a className="btn ghost" href={ME.linkedin} target="_blank" rel="noopener">LinkedIn</a></>
+                : <a className="next" href={`#${next.id}`}>{t('next', { name: next.name })}</a>}
             </div>
           </div>
         </article>

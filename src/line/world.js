@@ -71,6 +71,8 @@ export const PHOTO = {
   texAvg: { value: LAYERS.map(() => new THREE.Vector3(1, 1, 1)) },
   // World units per tile, and how much of the photo shows through the base colour.
   texScale: { value: [16, 7, 4.5, 7, 3] }, texMix: { value: [0.5, 1, 0.85, 0.6, 1] },
+  // 0 by day, 1 by night: windows light up, some rooms on and some off.
+  night: { value: 0 },
 };
 export async function loadPhotos(base = '/line/tex') {
   const size = 512, layer = size * size * 4;
@@ -116,7 +118,7 @@ export function grained(material, { scale = 0.13, strength = 0.32 } = {}) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform sampler2D detailMap; uniform sampler2DArray tAlbedo; uniform sampler2DArray tNormal; uniform float hasTex;
-        uniform vec3 texAvg[5]; uniform float texScale[5]; uniform float texMix[5];
+        uniform vec3 texAvg[5]; uniform float texScale[5]; uniform float texMix[5]; uniform float night;
         varying vec3 vFinish; varying vec3 vWorld; varying vec3 vWorldNormal;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 axis = abs(normalize(vWorldNormal)) + 1e-4; axis /= axis.x + axis.y + axis.z;
@@ -131,6 +133,15 @@ export function grained(material, { scale = 0.13, strength = 0.32 } = {}) {
           diffuseColor.rgb *= 1.0 + (grain - 0.5) * ${strength.toFixed(3)} + (broad - 0.5) * 0.22 * axis.y;
         }
         diffuseColor.rgb *= mix(1.0, mix(0.7, 1.0, smoothstep(0.0, 1.8, vWorld.y)), clamp(1.0 - axis.y * 3.0, 0.0, 1.0));`)
+      // Glass glows at night. Glass is recognised by its finish: clear windows and the dark tinted kind.
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        if (night > 0.0) {
+          float clear = (1.0 - step(0.01, abs(vFinish.x - 0.06))) * (1.0 - step(0.01, abs(vFinish.y - 0.55)));
+          float tinted = (1.0 - step(0.01, abs(vFinish.x - 0.04))) * (1.0 - step(0.01, abs(vFinish.y - 0.65)));
+          vec3 room = floor(vWorld * vec3(0.7, 0.9, 0.7));
+          float lit = step(0.38, fract(sin(dot(room, vec3(12.9898, 78.233, 37.719))) * 43758.5453));
+          totalEmissiveRadiance += night * (clear * mix(0.08, 1.0, lit) + tinted * 0.55) * vec3(1.0, 0.74, 0.42) * 1.5;
+        }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFinish.x > 0.0 ? vFinish.x : roughness;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.x > 0.0 ? vFinish.y : metalness;')
       // Bumps from the photo's normal map, on surfaces that face up.
@@ -653,6 +664,28 @@ export function buildSky() {
   u.sunPosition.value.copy(SUN);
   u.cloudCoverage.value = 0.36; u.cloudDensity.value = 0.55; u.cloudScale.value = 0.00022; u.cloudSpeed.value = 0.00003;
   return sky;
+}
+
+/* ---------- The night sky: a dome over the day sky, faded in by its opacity ---------- */
+export function buildNightSky() {
+  const material = new THREE.ShaderMaterial({
+    uniforms: { opacity: { value: 0 } },
+    transparent: true, depthWrite: false, fog: false, side: THREE.BackSide,
+    vertexShader: `varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float opacity; varying vec3 vDir;
+      float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      void main() {
+        float up = clamp(vDir.y, 0.0, 1.0);
+        vec3 sky = mix(vec3(0.075, 0.105, 0.17), vec3(0.012, 0.022, 0.05), pow(up, 0.55));
+        vec3 p = vDir * 520.0, cell = floor(p); float h = hash(cell);
+        float dot_ = smoothstep(0.32, 0.05, length(fract(p) - 0.5));
+        float star = step(0.9965, h) * dot_ * smoothstep(0.03, 0.3, up) * (0.45 + 0.55 * hash(cell + 3.1));
+        gl_FragColor = vec4(sky + star * vec3(0.95, 0.97, 1.0), opacity);
+      }`,
+  });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(540, 48, 24), material);
+  dome.renderOrder = -1; dome.visible = false;
+  return dome;
 }
 
 /* ---------- Ambient life ---------- */

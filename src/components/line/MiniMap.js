@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { STOPS } from '../../line/content';
+import { useLang } from '../../line/i18n';
 
 // One world unit is about three metres.
 const metres = units => (units * 3 >= 1000 ? `${((units * 3) / 1000).toFixed(1)} km` : `${Math.round((units * 3) / 10) * 10} m`);
@@ -8,6 +8,7 @@ const metres = units => (units * 3 >= 1000 ? `${((units * 3) / 1000).toFixed(1)}
    Hover or focus a station for its details and the route there; click it to drive there.
    "big" opens the map over the scene; M toggles it. */
 export default function MiniMap({ api, dash = {}, waitingAt, stamped = [], onPick, big, onBig }) {
+  const { t, STOPS } = useLang();
   const [map, setMap] = useState(null);
   const [hover, setHover] = useState(null);
   useEffect(() => { setMap(api()?.map() || null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -46,13 +47,13 @@ export default function MiniMap({ api, dash = {}, waitingAt, stamped = [], onPic
   const visited = new Set(dash.visited || []);
 
   return (
-    <nav className={`minimap${big ? ' big' : ''}`} aria-label="Map of the line">
+    <nav className={`minimap${big ? ' big' : ''}`} aria-label={t('mapTitle')}>
       <div className="map-head">
-        <strong>Line map</strong>
-        <button className="btn small ghost" type="button" onClick={() => onBig(!big)} aria-expanded={big}>{big ? 'Close map' : 'Expand'} <kbd>M</kbd></button>
+        <strong>{t('mapTitle')}</strong>
+        <button className="btn small ghost" type="button" onClick={() => onBig(!big)} aria-expanded={big}>{big ? t('closeMap') : t('expand')} <kbd>M</kbd></button>
       </div>
       <div className="map-body">
-        <svg viewBox={`${minX} ${minZ} ${w} ${h}`} role="img" aria-label="The train and the stations, seen from above">
+        <svg viewBox={`${minX} ${minZ} ${w} ${h}`} role="img" aria-label={t('mapAria')}>
           <rect x={minX} y={minZ} width={w} height={h} rx="14" className="land" />
           <circle cx={map.plaza.x} cy={map.plaza.z} r={map.plaza.r} className="plaza" />
           <ellipse cx={map.lake.x} cy={map.lake.z} rx={map.lake.rx} ry={map.lake.rz} className="lake" />
@@ -60,10 +61,10 @@ export default function MiniMap({ api, dash = {}, waitingAt, stamped = [], onPic
           <circle cx={map.mountain.x} cy={map.mountain.z} r="11" className="hill top" />
           <circle cx={map.tunnel.x} cy={map.tunnel.z} r={map.tunnel.r} className="hill" />
           {big && <>
-            <text x={map.lake.x} y={map.lake.z + 4} className="place">Lake</text>
-            <text x={map.plaza.x} y={map.plaza.z + 4} className="place">City centre</text>
-            <text x={map.mountain.x} y={map.mountain.z - 22} className="place">Coal mountain</text>
-            <text x={map.tunnel.x} y={map.tunnel.z + 22} className="place">Tunnel</text>
+            <text x={map.lake.x} y={map.lake.z + 4} className="place">{t('lake')}</text>
+            <text x={map.plaza.x} y={map.plaza.z + 4} className="place">{t('city')}</text>
+            <text x={map.mountain.x} y={map.mountain.z - 22} className="place">{t('mountain')}</text>
+            <text x={map.tunnel.x} y={map.tunnel.z + 22} className="place">{t('tunnel')}</text>
           </>}
           <polyline points={line(map.path)} className="rail" />
           {raised.map((r, i) => <polyline key={i} points={line(r)} className="rail raised" />)}
@@ -76,7 +77,7 @@ export default function MiniMap({ api, dash = {}, waitingAt, stamped = [], onPic
             const stop = STOPS[s.index], states = [visited.has(s.index) && 'visited', waitingAt === s.index && 'waiting', stamped.includes(s.index) && 'stamped', hover === s.index && 'hot'].filter(Boolean).join(' ');
             return (
               <g key={s.index} className={`spot ${states}`} transform={`translate(${s.x} ${s.z}) scale(${scale})`} tabIndex={0} role="button"
-                aria-label={`${stop.name}${waitingAt === s.index ? ', passenger waiting' : ''}. Drive here.`}
+                aria-label={`${stop.name}${waitingAt === s.index ? `, ${t('waiting')}` : ''}. ${t('clickDrive')}.`}
                 onMouseEnter={() => setHover(s.index)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(s.index)} onBlur={() => setHover(null)}
                 onClick={() => onPick(s.index)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(s.index); } }}>
                 <circle r="10" className="disc" />
@@ -101,12 +102,12 @@ export default function MiniMap({ api, dash = {}, waitingAt, stamped = [], onPic
               <div><strong>{STOPS[tip.index].name}</strong><span>{STOPS[tip.index].role || STOPS[tip.index].when}</span></div>
             </div>
             <p>
-              {ahead(tip.dist) !== null && <>{metres(ahead(tip.dist))} ahead. </>}
-              {waitingAt === tip.index && 'A passenger is waiting here. '}
-              {stamped.includes(tip.index) && 'Stamp collected. '}
-              {visited.has(tip.index) && !stamped.includes(tip.index) && 'Visited. '}
+              {ahead(tip.dist) !== null && <>{t('ahead', { d: metres(ahead(tip.dist)) })} </>}
+              {waitingAt === tip.index && `${t('waitingHere')} `}
+              {stamped.includes(tip.index) && `${t('stampGot')} `}
+              {visited.has(tip.index) && !stamped.includes(tip.index) && `${t('visited')} `}
             </p>
-            <span className="tip-action">Click to drive here</span>
+            <span className="tip-action">{t('clickDrive')}</span>
           </div>
         )}
       </div>

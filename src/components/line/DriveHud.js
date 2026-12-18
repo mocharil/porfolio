@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ME, MISSIONS, STOPS } from '../../line/content';
+import { useLang } from '../../line/i18n';
 import MiniMap from './MiniMap';
 
 // One world unit is about three metres. Speed is scaled so the top speed reads 80 km/h.
@@ -9,36 +9,36 @@ const metres = units => (units * 3 >= 1000 ? `${(units * 3 / 1000).toFixed(1)} k
 // The driver's controls and dashboard. Keys: W or up to go, S or down to brake, H for the horn.
 // The ticket: one stamp per passenger delivered, shown as the logo of the station they asked for.
 function Stamps({ step }) {
+  const { t, MISSIONS, STOPS } = useLang();
   return (
-    <ol className="stamps" aria-label={`${step} of ${MISSIONS.length} stamps collected`}>
+    <ol className="stamps" aria-label={t('stampsAria', { n: step, total: MISSIONS.length })}>
       {MISSIONS.map((m, i) => {
         const stop = STOPS[m.to];
-        return <li key={i} className={i < step ? 'got' : ''} title={i < step ? stop.name : 'Not collected yet'}>{stop.logo ? <img src={stop.logo.src} alt="" /> : '★'}</li>;
+        return <li key={i} className={i < step ? 'got' : ''} title={i < step ? stop.name : t('notYet')}>{stop.logo ? <img src={stop.logo.src} alt="" /> : '★'}</li>;
       })}
     </ol>
   );
 }
 
-const RULES = 'Each passenger describes a station without naming it. Stop at the right one to collect a stamp and turn more of the raw-data cargo into gold. Deliver all eight for the golden ticket.';
-
 // Confetti for the golden ticket. Fixed positions, so it looks the same on every render.
 const CONFETTI = Array.from({ length: 48 }, (_, i) => ({ left: (i * 37) % 100, delay: ((i * 13) % 20) / 10, color: ['#e3a83c', '#c8412f', '#2f5bea', '#2f9e64', '#ffffff'][i % 5], spin: (i * 47) % 360 }));
 
 function GoldenTicket({ onClose, onReset }) {
+  const { t, ME, MISSIONS } = useLang();
   return (
     <div className="ticket-wrap" role="dialog" aria-modal="false" aria-labelledby="ticket-title">
       <div className="confetti" aria-hidden="true">{CONFETTI.map((c, i) => <i key={i} style={{ left: `${c.left}%`, animationDelay: `${c.delay}s`, background: c.color, rotate: `${c.spin}deg` }} />)}</div>
       <div className="ticket">
-        <span className="label">The Data Line · Golden ticket</span>
-        <h2 id="ticket-title">Every passenger delivered.</h2>
-        <p>You matched eight problems to the work that solved them, from reading receipts to running AI agents. The cargo is all gold now, and so is your train.</p>
+        <span className="label">{t('ticketLabel')}</span>
+        <h2 id="ticket-title">{t('ticketTitle')}</h2>
+        <p>{t('ticketText')}</p>
         <Stamps step={MISSIONS.length} />
-        <p className="ticket-note">If this is the kind of work you need, Aril would like to hear from you.</p>
+        <p className="ticket-note">{t('ticketNote')}</p>
         <div className="row">
-          <a className="btn" href={ME.cv.href} download={ME.cv.file}>Download CV</a>
-          <a className="btn ghost" href={`mailto:${ME.email}?subject=${encodeURIComponent('Golden ticket from The Data Line')}`}>Email Aril</a>
-          <button className="btn ghost" type="button" onClick={onClose}>Keep driving</button>
-          <button className="linky" type="button" onClick={onReset}>Play again</button>
+          <a className="btn" href={ME.cv.href} download={ME.cv.file}>{t('cv')}</a>
+          <a className="btn ghost" href={`mailto:${ME.email}?subject=${encodeURIComponent(t('ticketSubject'))}`}>{t('emailAril')}</a>
+          <button className="btn ghost" type="button" onClick={onClose}>{t('keepDriving')}</button>
+          <button className="linky" type="button" onClick={onReset}>{t('playAgain')}</button>
         </div>
       </div>
     </div>
@@ -47,7 +47,11 @@ function GoldenTicket({ onClose, onReset }) {
 
 // The passenger card: an offer, a riddle on board, a delivery, a wrong stop, or the end of the game.
 function Passenger({ missions: m, at, onDetail }) {
-  const { mission, notice, carrying, step, total } = m;
+  const { t, ME, STOPS, MISSIONS } = useLang();
+  const { notice, carrying, step, total } = m;
+  // Show the passenger's words in the current language.
+  const mission = m.mission && MISSIONS[step];
+  const said = notice && MISSIONS[MISSIONS.findIndex(x => x.from === notice.mission.from && x.to === notice.mission.to)];
   const name = i => STOPS[i].short || STOPS[i].name;
   if (notice?.type === 'delivered' && !mission) return <GoldenTicket onClose={m.dismiss} onReset={m.reset} />;
   let body;
@@ -55,45 +59,45 @@ function Passenger({ missions: m, at, onDetail }) {
     const to = STOPS[notice.mission.to], next = mission && mission.from === notice.mission.to;
     body = (
       <>
-        <span className="label">Stamp collected · {step} of {total}</span>
-        <p>{notice.mission.thanks}</p>
-        <p className="gain">{step} of {total} wagons’ worth of cargo is now gold.</p>
+        <span className="label">{t('stampOf', { n: step, total })}</span>
+        <p>{said.thanks}</p>
+        <p className="gain">{t('cargoGold', { n: step, total })}</p>
         <div className="row">
-          <button className="btn small" type="button" onClick={() => onDetail(to.id)}>See the work</button>
-          {next && <button className="btn small ghost" type="button" onClick={m.accept}>Take the next passenger</button>}
+          <button className="btn small" type="button" onClick={() => onDetail(to.id)}>{t('seeWork')}</button>
+          {next && <button className="btn small ghost" type="button" onClick={m.accept}>{t('nextPassenger')}</button>}
         </div>
       </>
     );
   } else if (!mission) {
     body = (
       <>
-        <span className="label">Golden ticket earned</span>
-        <p>All eight passengers delivered. Thanks for riding the whole line.</p>
+        <span className="label">{t('ticketEarned')}</span>
+        <p>{t('allDelivered')}</p>
         <div className="row">
-          <a className="btn small" href={ME.cv.href} download={ME.cv.file}>Download CV</a>
-          <button className="btn small ghost" type="button" onClick={m.reset}>Play again</button>
+          <a className="btn small" href={ME.cv.href} download={ME.cv.file}>{t('cv')}</a>
+          <button className="btn small ghost" type="button" onClick={m.reset}>{t('playAgain')}</button>
         </div>
       </>
     );
   } else if (notice?.type === 'wrong') {
-    body = <><span className="label">Not this station</span><p>Hint: {notice.mission.hint}</p></>;
+    body = <><span className="label">{t('notThis')}</span><p>{t('hintColon', { text: said.hint })}</p></>;
   } else if (carrying) {
-    body = <><span className="label">Passenger on board · find their station</span><p>“{mission.ask}”</p><details><summary>Need a hint?</summary><p>{mission.hint}</p></details></>;
+    body = <><span className="label">{t('onBoard')}</span><p>“{mission.ask}”</p><details><summary>{t('needHint')}</summary><p>{mission.hint}</p></details></>;
   } else if (at === mission.from) {
     body = (
       <>
-        <span className="label">A passenger wants a ride</span>
+        <span className="label">{t('wantsRide')}</span>
         <p>“{mission.ask}”</p>
-        {step === 0 && <p className="rules">{RULES}</p>}
-        <div className="row"><button className="btn small" type="button" onClick={m.accept}>Take passenger</button></div>
+        {step === 0 && <p className="rules">{t('rules')}</p>}
+        <div className="row"><button className="btn small" type="button" onClick={m.accept}>{t('takePassenger')}</button></div>
       </>
     );
   } else {
     body = (
       <>
-        <span className="label">Passenger quest · {step} of {total}</span>
-        <p>Someone is waiting at <strong>{name(mission.from)}</strong>, marked with ! on the map. Stop there to pick them up.</p>
-        {step === 0 && <p className="rules">{RULES}</p>}
+        <span className="label">{t('questOf', { n: step, total })}</span>
+        <p dangerouslySetInnerHTML={{ __html: t('waitingAt', { name: name(mission.from) }) }} />
+        {step === 0 && <p className="rules">{t('rules')}</p>}
       </>
     );
   }
@@ -101,6 +105,7 @@ function Passenger({ missions: m, at, onDetail }) {
 }
 
 export default function DriveHud({ state, api, onDetail, onExit, autoOpen, onAutoOpen, missions }) {
+  const { t, STOPS, MISSIONS } = useLang();
   const { speed = 0, at = null, next, toNext = 0, auto = null, visited = [] } = state || {};
   const here = at !== null ? STOPS[at] : null, ahead = next ? STOPS[next] : null, total = STOPS.length - 2;
   const [bigMap, setBigMap] = useState(false);
@@ -119,19 +124,19 @@ export default function DriveHud({ state, api, onDetail, onExit, autoOpen, onAut
   });
 
   return (
-    <div className="hud" role="region" aria-label="Driving controls">
+    <div className="hud" role="region" aria-label={t('driving')}>
       <div className="dash">
-        <div className="gauge" aria-live="off"><strong>{kmh(speed)}</strong><span>km/h{speed < -0.05 ? ', reverse' : ''}</span></div>
+        <div className="gauge" aria-live="off"><strong>{kmh(speed)}</strong><span>km/h{speed < -0.05 ? t('reverse') : ''}</span></div>
         <div className="route">
-          <span className="label">{auto !== null ? 'Autopilot to' : 'Next station'}</span>
+          <span className="label">{auto !== null ? t('autopilot') : t('nextStation')}</span>
           <strong className="with-logo">{ahead?.logo && <img src={ahead.logo.src} alt="" width={20} height={20} />}{ahead ? (ahead.short || ahead.name) : 'Aril Central'}</strong>
           <span>{metres(toNext)}</span>
         </div>
         <div className="sorted">
-          <span className="label">Passengers delivered</span>
+          <span className="label">{t('delivered')}</span>
           <strong>{missions.step} / {missions.total}</strong>
           <span className="meter" aria-hidden="true"><i style={{ width: `${(missions.step / missions.total) * 100}%` }} /></span>
-          <span>{visited.length} of {total} stations visited</span>
+          <span>{t('visitedOf', { n: visited.length, total })}</span>
         </div>
       </div>
 
@@ -142,24 +147,24 @@ export default function DriveHud({ state, api, onDetail, onExit, autoOpen, onAut
         <div className="arrival" role="status">
           {here.logo ? <img className="arrival-logo" src={here.logo.src} alt={here.logo.alt} /> : <span className="code">{here.code}</span>}
           <div><strong>{here.name}</strong><span>{here.role || here.when}</span></div>
-          <button className="btn small" type="button" onClick={() => onDetail(here.id)}>See the work</button>
+          <button className="btn small" type="button" onClick={() => onDetail(here.id)}>{t('seeWork')}</button>
         </div>
       )}
 
       <div className="controls">
-        <label className="sr" htmlFor="drive-to">Drive to a station</label>
+        <label className="sr" htmlFor="drive-to">{t('driveToLabel')}</label>
         <select id="drive-to" className="pick" value="" onChange={e => { api()?.driveTo(Number(e.target.value)); e.target.blur(); }}>
-          <option value="" disabled>Drive to…</option>
+          <option value="" disabled>{t('driveToPick')}</option>
           {STOPS.slice(1, -1).map((s, i) => <option key={s.id} value={i + 1}>{s.code} {s.name}</option>)}
         </select>
-        <button className="btn ghost pad" type="button" {...hold(-1)}>Brake</button>
-        <button className="btn pad go" type="button" {...hold(1)}>Go</button>
-        <button className="btn ghost small" type="button" onClick={() => api()?.horn()}>Horn</button>
-        <button className="btn ghost small map-toggle" type="button" onClick={() => setBigMap(v => !v)} aria-expanded={bigMap}>Map</button>
-        <button className="btn ghost small auto" type="button" aria-pressed={autoOpen} onClick={() => onAutoOpen(!autoOpen)} title="Open a station's details when the train stops there">Auto details: {autoOpen ? 'on' : 'off'}</button>
-        <button className="btn ghost small" type="button" onClick={onExit}>Exit</button>
+        <button className="btn ghost pad" type="button" {...hold(-1)}>{t('brake')}</button>
+        <button className="btn pad go" type="button" {...hold(1)}>{t('go')}</button>
+        <button className="btn ghost small" type="button" onClick={() => api()?.horn()}>{t('horn')}</button>
+        <button className="btn ghost small map-toggle" type="button" onClick={() => setBigMap(v => !v)} aria-expanded={bigMap}>{t('map')}</button>
+        <button className="btn ghost small auto" type="button" aria-pressed={autoOpen} onClick={() => onAutoOpen(!autoOpen)} title={t('autoTitle')}>{t('autoDetails', { state: autoOpen ? t('on') : t('off') })}</button>
+        <button className="btn ghost small" type="button" onClick={onExit}>{t('exit')}</button>
       </div>
-      <p className="hint">Hold <kbd>W</kbd> to go and <kbd>S</kbd> to brake, <kbd>H</kbd> for the horn. <kbd>M</kbd> for the map. Drag to look around, scroll to zoom, or pick a station to drive there.</p>
+      <p className="hint" dangerouslySetInnerHTML={{ __html: t('hint') }} />
     </div>
   );
 }

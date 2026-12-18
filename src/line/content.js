@@ -6,7 +6,41 @@ export const ME = {
   linkedin: 'https://www.linkedin.com/in/moch-aril-indra-permana-52887b138/',
   github: 'https://github.com/Mocharil',
   cv: { href: '/cv/CV%20Moch%20Aril%20Indra%20Permana.pdf', file: 'CV-Moch-Aril-Indra-Permana.pdf' },
+  location: 'Jakarta, Indonesia',
+  // The public address of the site, e.g. 'https://arilindra.com'. Link previews on LinkedIn and WhatsApp need it.
+  siteUrl: process.env.NEXT_PUBLIC_SITE_URL || '',
 };
+
+/* The 30-second summary for recruiters. Every number links to the station that proves it. */
+export const SUMMARY = {
+  headline: 'AI Lead who takes AI from pilot to production.',
+  since: 2018,
+  background: 'Physics background. Data scientist since 2018, now leading AI.',
+  impact: [
+    { value: '93%', label: 'item classification accuracy at Paper.id, up from 76%', stop: 'paper' },
+    { value: '98%', label: 'less time checking bank statements, Paper.id', stop: 'paper' },
+    { value: '+70%', label: 'audit efficiency at Bukalapak, from automated dashboards', stop: 'bukalapak' },
+    { value: '60+', label: 'legal websites made searchable at Telkom', stop: 'telkom' },
+    { value: '1st', label: 'Sectors Hackathon 2026, with Gali', stop: 'gali' },
+    { value: '500+', label: 'people taught in 14 data science webinars, rated 4.8 / 5', stop: 'next' },
+  ],
+  strengths: [
+    'Agentic AI platforms and MLOps on Google Cloud',
+    'Document AI: OCR, classification and identity checks',
+    'NLP, social listening and network analysis',
+    'Fraud and audit analytics',
+    'AI roadmaps, governance and coaching teams',
+  ],
+  tools: ['Python', 'Gemini', 'Vertex AI', 'Google Cloud', 'FastAPI', 'Elasticsearch', 'BigQuery', 'Docker'],
+};
+
+/* Real quotes only, for example from LinkedIn recommendations. Empty lists stay hidden on the site.
+   TESTIMONIALS: { quote, name, role, stop }   stop is the station id it belongs to, e.g. 'paper'
+   EDUCATION:    { school, degree, years }
+   CERTIFICATIONS: { name, issuer, year, href } */
+export const TESTIMONIALS = [];
+export const EDUCATION = [];
+export const CERTIFICATIONS = [];
 
 /* Passengers for drive mode. Each one waits at "from" and asks for a station without naming it.
    Delivering one brings the next passenger to the same platform. Stops are numbered as in STOPS. */
@@ -61,6 +95,7 @@ export const STOPS = [
       points: ['Improved the platform until it passed internal ISR review', 'Separated access per app for Gemini Enterprise', 'Helped governance monitor the agent registry'],
     },
     detail: {
+      star: {challenge: "Teams across Indosat were building AI apps and agents and needed one dependable path to production, on a platform that still had to pass internal security review.",task: "As Senior Agentic AI Platform Engineer in MLOps: make ACE Platform easy to deploy on, secure enough to pass review, and visible to governance.",action: "Supported teams deploying on ACE Platform on Google Cloud, fixed and improved the platform, separated Gemini Enterprise access app by app, and helped governance monitor the agent registry.",result: "ACE Platform passed the internal ISR review, access became app-level, and I reached the top 10 of Satu Innovation 2026."},
       intro: 'Building an agent is the easy part. Running many of them for a large company needs a platform that is deployable, secure and visible.',
       flowTitle: 'The road for an AI app',
       flow: ['Team builds an AI app', 'Deploy on ACE Platform', 'Set access per app', 'Register the agent', 'Monitor'],
@@ -84,6 +119,7 @@ export const STOPS = [
       points: ['Led the product from first architecture to launch', 'Built an AI chatbot that answers questions and writes reports'],
     },
     detail: {
+      star: {challenge: "Brands hear about a problem when it is already trending, and the signals are scattered across X, Instagram, TikTok, YouTube, news and more.",task: "As co-founder and CTO: design and build a product that turns those posts into a live picture a brand can act on.",action: "Built pipelines for millions of public interactions a day, trend and topic clustering, influencer ranking, and an AI chatbot that answers questions and writes reports.",result: "Took the product from first architecture to launch. I own the architecture, the roadmap and the dashboard design."},
       intro: 'Brands hear about a problem when it is already trending. Moskal turns scattered public posts into a live picture they can act on.',
       flowTitle: 'From post to decision',
       flow: ['Collect posts and news', 'Clean and index', 'Read sentiment and topics', 'Rank influencers', 'Dashboard and chatbot'],
@@ -106,6 +142,7 @@ export const STOPS = [
       points: ['Cut bank statement processing time by 98%', 'Built OCR for receipts, invoices and bank statements', 'Checked documents and identities for KYC'],
     },
     detail: {
+      star: {challenge: "Invoices, receipts and bank statements arrived in every shape, and finance and operations teams checked much of them by hand.",task: "As Senior Data Scientist for AI Product Enablement: turn those documents into data the teams could trust, and automate the slow checks.",action: "Built OCR for receipts, invoices and bank statements, improved item classification, added KYC and KYB checks, automated reconciliation, and built a bank statement dashboard supported by Gemini.",result: "Item classification up from 76% to 93%, bank statement checks 98% faster, and error detection 98.33% faster."},
       intro: 'Invoices, receipts and bank statements arrive in every shape. My work was to turn them into data that finance and operations teams could trust.',
       flowTitle: 'How a document is processed',
       flow: ['Document arrives', 'OCR reads it', 'Check signature and stamps', 'Classify items', 'Ready for the team'],
@@ -130,6 +167,7 @@ export const STOPS = [
       text: 'Fraud rarely works alone. I used network analysis to connect suspicious accounts and find the syndicates behind them.',
     },
     detail: {
+      star: {challenge: "Auditors can only check so many transactions by hand, and fraud rings hide behind accounts that look harmless one by one.",task: "As Assistant Manager for Audit Data Analytics: show the audit team where to look first.",action: "Automated recurring checks in Redash and Looker, linked accounts into syndicates with network analysis, and led the data work on fraud cases.",result: "Audit efficiency up 70%, fraud syndicates and account farming exposed, and payment gateway fee errors found and fixed."},
       intro: 'An auditor can only check so many transactions by hand. I used data to show the team where to look first.',
       flowTitle: 'From transactions to a case',
       flow: ['Transaction data', 'Automated dashboards', 'Connect the accounts', 'Find the cluster', 'Audit review'],
@@ -153,6 +191,7 @@ export const STOPS = [
       points: ['Covers 9 listed coal companies', 'Fixed rules calculate every score, not the AI', 'A Gemini assistant explains results with sources'],
     },
     detail: {
+      star: {challenge: "Two coal companies can have similar share charts while one is running out of reserves or permits, and market data does not show it.",task: "For the Sectors Hackathon: build a tool that judges listed coal companies by what is in the ground.",action: "Calculated reserve life, reserve-backed value, licence cliffs, cost curves and export stress with fixed rules, and added a Gemini assistant that explains each result with checked sources.",result: "1st place at the Sectors Hackathon 2026, covering 9 listed coal companies."},
       intro: 'Gali means “dig”. Two coal companies can have similar share charts while one is running out of reserves or permits. Gali makes that visible.',
       flowTitle: 'From the mine to the dashboard',
       flow: ['Sectors API data', 'Cache and link entities', 'Calculate metrics', 'Sanity check', 'Publish', 'Dashboard and assistant'],
@@ -202,6 +241,7 @@ export const STOPS = [
       points: ['Custom OCR for scanned legal PDFs', 'Paragraph-level similarity and plagiarism checks', 'Search engine and dashboard to compare laws'],
     },
     detail: {
+      star: {challenge: "Indonesian regulations were spread across 60+ government websites, mostly as scanned PDFs, which made comparing them slow.",task: "As Data Scientist: build the system that collects, reads and compares them.",action: "Built scrapers, custom OCR, an Elasticsearch index and paragraph-level similarity and plagiarism checks, behind a search API and a dashboard.",result: "Laws from 60+ websites became searchable and comparable paragraph by paragraph, and the social media analysis reached 80% user satisfaction."},
       intro: 'Indonesian regulations are spread across dozens of government websites, mostly as PDF scans. I built the system that collected them, read them and let analysts compare them paragraph by paragraph.',
       flowTitle: 'The legal search engine',
       flow: ['60+ legal websites', 'Collect the PDFs', 'Custom OCR', 'Structure and index', 'Analyse each paragraph', 'Search dashboard'],
@@ -226,6 +266,7 @@ export const STOPS = [
       points: ['Social scoring that estimates credit risk from online behaviour', 'Campaign and brand profiling with sentiment analysis', 'Network analysis to find influential accounts'],
     },
     detail: {
+      star: {challenge: "Lenders, brands and campaigns wanted to understand people from what they say and do online.",task: "In my first data job: build the models that read that online behaviour.",action: "Built a social scoring system for credit risk, sentiment analysis for campaigns and brands, network analysis of influential accounts, and an automated reporting engine.",result: "Online behaviour turned into credit risk scores and recurring, automated reports for brands and campaigns."},
       intro: 'My first job in data. Indonesia Indicator turns news and social media into insight for brands, institutions and campaigns. I built the models that read people’s online behaviour.',
       flowTitle: 'From online activity to insight',
       flow: ['Posts and news', 'Collect and clean', 'Sentiment and topics', 'Network of accounts', 'Score and report'],

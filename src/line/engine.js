@@ -9,7 +9,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import * as W from './world';
 import * as S from './stations';
 import * as R from './route';
-import { buildPeople } from './npc';
+import { buildPeople, buildLamps } from './npc';
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = t => t * t * (3 - 2 * t);
@@ -67,9 +67,12 @@ export function startWorld({ canvas, track, onMove, onReady, onDrive = () => {},
   const pmrem = new THREE.PMREMGenerator(renderer), skyRoom = new THREE.Scene();
   const skyLight = W.buildSky(); skyLight.material.uniforms.cloudCoverage.value = 0.2; skyLight.material.uniforms.showSunDisc.value = 0; skyRoom.add(skyLight);
   scene.environment = pmrem.fromScene(skyRoom, 0.02).texture;
-  scene.environmentIntensity = 0.32;
+  let envDay = 0.32;
+  scene.environmentIntensity = envDay;
   pmrem.dispose(); skyLight.geometry.dispose(); skyLight.material.dispose();
-  scene.add(new THREE.HemisphereLight('#dfe9f4', '#5f6b4c', 0.28));
+  const hemi = new THREE.HemisphereLight('#dfe9f4', '#5f6b4c', 0.28);
+  scene.add(hemi);
+  const nightSky = W.buildNightSky(); scene.add(nightSky);
   const sun = new THREE.DirectionalLight('#fff1dc', 3.4);
   sun.position.copy(W.SUN).multiplyScalar(160).add(v(0, 0, -62)); sun.target.position.set(0, 0, -62);
   sun.castShadow = true;
@@ -89,6 +92,24 @@ export function startWorld({ canvas, track, onMove, onReady, onDrive = () => {},
   const train = W.buildTrain(scene);
   const life = W.buildLife(scene);
   const people = buildPeople(scene);
+  const lamps = buildLamps(scene);
+
+  /* ---------- Day and night: one number from 0 to 1 moves every light ---------- */
+  const night = { t: 0, goal: 0 };
+  const DAY = { sun: new THREE.Color('#fff1dc'), sky: new THREE.Color('#dfe9f4'), ground: new THREE.Color('#5f6b4c'), fog: new THREE.Color('#cdd9e3') };
+  const DARK = { sun: new THREE.Color('#9fb4e0'), sky: new THREE.Color('#40507a'), ground: new THREE.Color('#1c2230'), fog: new THREE.Color('#121b2b') };
+  const mix = (a, b, t) => a + (b - a) * t;
+  function applyNight() {
+    const t = night.t, e = t * t * (3 - 2 * t);
+    sun.intensity = mix(3.4, 0.5, e); sun.color.lerpColors(DAY.sun, DARK.sun, e);
+    hemi.intensity = mix(0.28, 0.2, e); hemi.color.lerpColors(DAY.sky, DARK.sky, e); hemi.groundColor.lerpColors(DAY.ground, DARK.ground, e);
+    scene.environmentIntensity = mix(envDay, 0.035, e);
+    scene.fog.color.lerpColors(DAY.fog, DARK.fog, e);
+    renderer.toneMappingExposure = mix(0.86, 1.05, e);
+    W.PHOTO.night.value = e;
+    nightSky.material.uniforms.opacity.value = e; nightSky.visible = e > 0.002;
+    lamps(e);
+  }
   // Buildings never move, so their shadows are drawn once.
   sun.shadow.autoUpdate = false;
   sun.shadow.needsUpdate = true;
@@ -292,7 +313,12 @@ export function startWorld({ canvas, track, onMove, onReady, onDrive = () => {},
     } else { seen.copy(pos); seenLook.copy(look); }
     camera.position.copy(seen); camera.lookAt(seenLook); camera.updateMatrixWorld();
 
-    const key = `${dist.toFixed(3)}|${seen.x.toFixed(3)},${seen.y.toFixed(3)},${seen.z.toFixed(3)}|${width}x${height}|${room.toFixed(3)}`;
+    if (night.t !== night.goal) {
+      night.t = still ? night.goal : night.goal > night.t ? Math.min(night.goal, night.t + dt / 1.6) : Math.max(night.goal, night.t - dt / 1.6);
+      applyNight(); lastDrawn = '';
+    }
+    nightSky.position.copy(seen);
+    const key = `${night.t.toFixed(3)}|${dist.toFixed(3)}|${seen.x.toFixed(3)},${seen.y.toFixed(3)},${seen.z.toFixed(3)}|${width}x${height}|${room.toFixed(3)}`;
     if (still && key === lastDrawn) return;
     lastDrawn = key;
 
@@ -334,7 +360,7 @@ export function startWorld({ canvas, track, onMove, onReady, onDrive = () => {},
       const gen = new THREE.PMREMGenerator(renderer), env = gen.fromEquirectangular(photo).texture;
       gen.dispose(); photo.dispose();
       scene.environment?.dispose();
-      scene.environment = env; scene.environmentIntensity = 0.42; scene.environmentRotation.set(0, ourAngle - photoAngle, 0);
+      scene.environment = env; envDay = 0.42; applyNight(); scene.environmentRotation.set(0, ourAngle - photoAngle, 0);
       lastDrawn = '';
     }, undefined, error => console.warn('Sky photo unavailable.', error));
   }
@@ -359,6 +385,8 @@ export function startWorld({ canvas, track, onMove, onReady, onDrive = () => {},
     // Share of passengers delivered, 0 to 1, and the golden train once they all are.
     setProgress(value) { drive.progress = clamp(value); },
     setGolden(on) { train.golden(on); lastDrawn = ''; },
+    // Fade to night (true) or back to day.
+    setNight(on) { night.goal = on ? 1 : 0; lastDrawn = ''; },
     // The line seen from above, for the map: track points [x, z, distance, height], stations and landmarks.
     map() {
       return {
