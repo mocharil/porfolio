@@ -4,7 +4,7 @@ import TextRevealByWord from './TextRevealByWord';
 import { motion } from 'framer-motion';
 
 const AboutMe = () => {
-  const missionBriefText = `Greetings, fellow space explorers! I'm Moch. Aril Indra Permana, a Senior Data Scientist on a mission to navigate the vast universe of information. With a background in Physics and extensive experience in data science, I've embarked on countless data-driven adventures, charting new territories in machine learning and advanced analytics.`;
+  const missionBriefText = `Greetings, fellow space explorers! I'm Moch. Aril Indra Permana, an AI Lead at PT Kaldu Sari Nabati Indonesia on a mission to navigate the vast universe of information. With a background in Physics and extensive experience in data science, I've embarked on countless data-driven adventures, charting new territories in machine learning and advanced analytics.`;
 
   return (
     <section id="about" className="relative py-12 overflow-hidden">

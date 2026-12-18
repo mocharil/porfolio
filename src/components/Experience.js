@@ -74,33 +74,37 @@ const Experience = () => {
 
   const experiences = [
     {
-      company: "Insight Jakarta AI",
-      logo: "/logos/insight-jakarta-logo.png",
-      position: "Founder & Lead Developer",
-      location: "Jakarta",
-      type: "Project",
-      start_date: "2024",
+      company: "PT Kaldu Sari Nabati Indonesia",
+      logo: "/logos/nabati.png",
+      position: "AI Lead",
+      location: "Indonesia",
+      type: "Full-Time",
+      start_date: "Dec 2026",
       end_date: "Present",
+      responsibilities: [],
+      tech_stacks: [],
+      projects: []
+    },
+    {
+      company: "Indosat",
+      logo: "/logos/indosat.svg",
+      position: "Senior Agentic AI Platform Engineer",
+      location: "Indonesia",
+      type: "Full-Time",
+      start_date: "May 2026",
+      end_date: "Dec 2026",
       responsibilities: [
-        "Founded and led the development of Insight Jakarta AI, an innovative platform for analyzing and visualizing Jakarta's public discourse and social media data.",
-        "Designed and implemented end-to-end ETL pipeline for data collection and analysis from multiple sources including Twitter/X, news portals, and government websites.",
-        "Developed advanced AI capabilities using Gemini for sentiment analysis, topic modeling, and contextual information extraction."
+        "Worked in MLOps, helping teams deploy their AI solutions on ACE Platform, Indosat's AI platform built on GCP.",
+        "Improved ACE Platform until it passed internal ISR review.",
+        "Set up permissions that separate access at app level for Gemini Enterprise users.",
+        "Supported the governance team with monitoring, including the agent registry."
       ],
-      tech_stacks: [
-        "Python", "FastAPI", "GCP", "Gemini", "Elasticsearch",
-        "Docker",  "JavaScript","Selenium","VertexAI","GCS","DocumentAI",
-        "Cloudrun"
-      ],
+      tech_stacks: ["GCP", "Gemini"],
       projects: [
         {
-          name: "Insight Jakarta Platform",
+          name: "Satu Innovation 2026",
           achievements: [
-            "Architected a scalable data pipeline running on Google Cloud Platform (GCE) for continuous data collection and processing",
-            "Implemented advanced sentiment analysis and topic modeling using Gemini AI for social media and news content",
-            "Developed a vector database system using Elasticsearch for efficient information retrieval and contextual search",
-            "Created a network analysis API for understanding social connections and information flow patterns",
-            "Built an interactive web interface using Next.js and TailwindCSS with space-themed design",
-            "Integrated Telegram bot for automated alerts and user interactions"
+            "Top 10 in Indosat's internal innovation event."
           ]
         }
       ]
@@ -112,7 +116,7 @@ const Experience = () => {
       location: "Sunter, North Jakarta",
       type: "Full-Time",
       start_date: "Jun 2023",
-      end_date: "Present",
+      end_date: "May 2026",
       responsibilities: [
         "Spearheaded the development and deployment of cutting-edge machine learning models, enhancing decision-making and optimizing business processes.",
         "Automated complex data pipelines and streamlined operational workflows, leading to significant efficiency improvements."
@@ -429,7 +433,7 @@ const Experience = () => {
       "Startup Leadership: As CTO, I shaped the technology strategy, product roadmap, and go-to-market plans, collaborating with cross-functional teams to align the product with business goals, and drove the company’s technological vision."
     ],
     tech_stacks: ["Python", "FastAPI", "JavaScript", "Elasticsearch", 
-                "Docker", "Gemini","CloudRun","GCS","MySQL","Selenium"], // Placeholder based on description and Insight Jakarta
+                "Docker", "Gemini","CloudRun","GCS","MySQL","Selenium"],
     projects: [
       {
         name: "AI-Powered Social Media Analytics Platform",
@@ -589,6 +593,8 @@ const Experience = () => {
                   >
                     {experiences[activeIndex].start_date} - {experiences[activeIndex].end_date}
                   </motion.p>
+                  {experiences[activeIndex].responsibilities.length > 0 && (
+                    <>
                   <motion.h4 
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
@@ -614,7 +620,9 @@ const Experience = () => {
                       </motion.li>
                     ))}
                   </motion.ul>
-                  {experiences[activeIndex].tech_stacks && (
+                    </>
+                  )}
+                  {experiences[activeIndex].tech_stacks && experiences[activeIndex].tech_stacks.length > 0 && (
                     <>
                       <motion.h4 
                         initial={{ opacity: 0, x: -20 }}

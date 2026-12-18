@@ -1,0 +1,9 @@
+Textures and sky photo from Poly Haven (https://polyhaven.com), released under CC0.
+Downloaded 2026-12-18 at 1k and reduced to 512 px for the web.
+
+grass-*     aerial_grass_rock
+asphalt-*   asphalt_02
+pavers-*    patterned_concrete_pavers
+concrete-*  concrete_floor_02
+gravel-*    gravel_floor
+sky.hdr     kloofendal_43d_clear_puresky (1k)

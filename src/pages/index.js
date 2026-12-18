@@ -1,134 +1,225 @@
-import React, { useRef, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
-import Image from 'next/image';
-import Header from '../components/Header';
-import AboutMe from '../components/AboutMe';
-import Experience from '../components/Experience';
-import Skills from '../components/Skills';
-import Achievements from '../components/Achievements';
-import Contact from '../components/Contact';
-import Footer from '../components/Footer';
-import ShinyButton from '../components/ShinyButton';
-import ChatBot from '../components/ChatBot';
-import { motion } from 'framer-motion';
+import { ME, STOPS } from '../line/content';
+import { createTrack } from '../line/track';
+import Header from '../components/line/Header';
+import Stop from '../components/line/Stop';
+import Detail from '../components/line/Detail';
+import ListView from '../components/line/ListView';
+import Chat from '../components/line/Chat';
+import Pins from '../components/line/Pins';
+import DriveHud from '../components/line/DriveHud';
+import useMissions from '../components/line/useMissions';
+
+const title = `${ME.name}, AI Lead`;
+const description = 'AI Lead at PT Kaldu Sari Nabati Indonesia. Ride the line through agentic AI platforms, data products and hackathon wins.';
 
 export default function Home() {
-  const missionBriefRef = useRef(null);
-  const [rocketPosition, setRocketPosition] = useState({ x: 0, y: 0 });
-
-  const scrollToMissionBrief = () => {
-    missionBriefRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  const canvas = useRef(null), marker = useRef(null), listOpen = useRef(false), panelOpen = useRef(false);
+  const world = useRef(null), pinRefs = useRef([]);
+  const [driving, setDriving] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [dash, setDash] = useState(null);
+  // Open a station's details by itself when the train stops there. The choice is remembered.
+  const [autoOpen, setAutoOpen] = useState(true);
+  const moved = useRef(false), shownAt = useRef(null);
+  useEffect(() => { if (localStorage.getItem('line.autoOpen') === 'off') setAutoOpen(false); }, []);
+  const changeAutoOpen = on => { setAutoOpen(on); localStorage.setItem('line.autoOpen', on ? 'on' : 'off'); };
+  const [active, setActive] = useState(0);
+  const [list, setList] = useState(false);
+  const [detail, setDetail] = useState(null);
+  const [chat, setChat] = useState(false);
+  const [question, setQuestion] = useState(null);
+  listOpen.current = list;
+  panelOpen.current = Boolean(detail);
 
   useEffect(() => {
-    const createStars = () => {
-      const starsContainer = document.createElement('div');
-      starsContainer.className = 'fixed inset-0 pointer-events-none z-0';
-      for (let i = 0; i < 100; i++) {
-        const star = document.createElement('div');
-        star.className = 'star';
-        star.style.left = `${Math.random() * 100}%`;
-        star.style.top = `${Math.random() * 100}%`;
-        starsContainer.appendChild(star);
-      }
-      document.body.appendChild(starsContainer);
+    const root = document.documentElement;
+    const track = createTrack([...document.querySelectorAll('.stop')]);
+    const onMove = u => {
+      if (marker.current) marker.current.style.left = `${(u / (STOPS.length - 1)) * 100}%`;
+      setActive(Math.round(u)); // React skips the render when the value is unchanged
     };
+    let stop = () => {}, gone = false;
+    const world3d = world;
+    onMove(track.read().u);
 
-    createStars();
-
-    const handleScroll = () => {
-      const scrollY = window.scrollY;
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      const scrollPercentage = scrollY / maxScroll;
-      
-      setRocketPosition(prevPosition => ({
-        ...prevPosition,
-        y: scrollPercentage * window.innerHeight
-      }));
-    };
-
-    window.addEventListener('scroll', handleScroll);
-
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
+    import('../line/engine').then(({ startWorld }) => {
+      if (gone) return;
+      world3d.current = startWorld({
+        canvas: canvas.current, track, onMove, onReady: () => { root.classList.add('ready'); setReady(true); }, onDrive: setDash,
+        pins: () => pinRefs.current, isPaused: () => listOpen.current, hasPanel: () => panelOpen.current,
+      });
+      stop = () => { world3d.current.stop(); world3d.current = null; };
+    }).catch(error => {
+      if (gone) return;
+      console.warn('3D view unavailable, showing text only.', error);
+      root.classList.add('no-3d');
+      const update = () => onMove(track.nearest());
+      addEventListener('scroll', update, { passive: true });
+      addEventListener('resize', update);
+      stop = () => { removeEventListener('scroll', update); removeEventListener('resize', update); };
+      update();
+    });
+    return () => { gone = true; stop(); };
   }, []);
 
+  // Jump the page to a station and let the camera fly there.
+  const goTo = useCallback(i => {
+    const el = document.getElementById(STOPS[i].id);
+    if (!el) return;
+    window.scrollTo({ top: el.offsetTop, behavior: 'instant' });
+    world.current?.flyTo();
+  }, []);
+  // Opening a station from a panel also moves the train there.
+  const openDetail = useCallback(id => {
+    setDetail(id);
+    if (!document.documentElement.classList.contains('driving')) goTo(STOPS.findIndex(s => s.id === id));
+  }, [goTo]);
+
+  // Driving: the page stops scrolling and the train is yours.
+  const startDrive = useCallback(() => {
+    if (!world.current) return;
+    setDetail(null); setList(false);
+    tourRun.current++; setTour(null);
+    document.documentElement.classList.add('driving');
+    world.current.setDrive(true);
+    moved.current = false; shownAt.current = null;
+    setDriving(true);
+  }, []);
+  const stopDrive = useCallback(() => {
+    const at = world.current?.setDrive(false);
+    document.documentElement.classList.remove('driving');
+    setDriving(false); setDash(null);
+    const el = at && document.getElementById(STOPS[at].id);
+    if (el) window.scrollTo({ top: el.offsetTop, behavior: 'instant' });
+  }, []);
+  useEffect(() => {
+    if (!driving) return;
+    const onKey = e => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) stopDrive(); };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [driving, stopDrive]);
+  const pick = i => (driving ? world.current?.driveTo(i) : goTo(i));
+
+  // Arriving: only after the train has actually travelled, and once per stop.
+  const at = dash?.at ?? null;
+  const missions = useMissions(at, driving);
+  // The quest shows in the world: delivered passengers sort the cargo, and all eight turn the train gold.
+  const complete = missions.step >= missions.total;
+  useEffect(() => { world.current?.setProgress(missions.step / missions.total); }, [missions.step, missions.total, driving, ready]);
+  // Once earned, the golden train stays, on the ride as well as in drive mode.
+  useEffect(() => { world.current?.setGolden(complete); }, [complete, ready]);
+  if (dash && Math.abs(dash.speed) > 2) moved.current = true;
+  useEffect(() => {
+    if (!driving || at === null) { if (at === null) shownAt.current = null; return; }
+    if (!autoOpen || !moved.current || shownAt.current === at) return;
+    shownAt.current = at; moved.current = false;
+    // A passenger getting on or off speaks first; the details stay one click away.
+    if (!missions.here) setDetail(STOPS[at].id);
+  }, [at, driving, autoOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /* ---------- The one-minute tour: the page scrolls itself, station by station ---------- */
+  const [tour, setTour] = useState(null);
+  const tourRun = useRef(0);
+  const stopTour = useCallback(() => { tourRun.current++; setTour(null); }, []);
+  const startTour = useCallback(async () => {
+    if (driving) stopDrive();
+    setDetail(null); setList(false);
+    const run = ++tourRun.current, alive = () => tourRun.current === run;
+    const sections = [...document.querySelectorAll('.stop')];
+    const wait = ms => new Promise(done => setTimeout(done, ms));
+    const glide = (from, to, ms) => new Promise(done => {
+      const start = performance.now();
+      const step = now => {
+        if (!alive()) return done();
+        const k = Math.min(1, (now - start) / ms), e = k * k * (3 - 2 * k);
+        window.scrollTo({ top: from + (to - from) * e, behavior: 'instant' });
+        if (k < 1) requestAnimationFrame(step); else done();
+      };
+      requestAnimationFrame(step);
+    });
+    let i = 0;
+    sections.forEach((s, j) => { if (s.offsetTop <= scrollY + 2) i = j; });
+    if (i >= sections.length - 1) { window.scrollTo({ top: 0, behavior: 'instant' }); world.current?.flyTo(); i = 0; await wait(1600); }
+    for (; i < sections.length - 1 && alive(); i++) {
+      const from = sections[i], to = sections[i + 1];
+      setTour({ at: i + 1, total: sections.length - 1, name: STOPS[i + 1].name });
+      // Skip the part where the card just holds still, then glide through the journey.
+      await glide(from.offsetTop + Math.max(0, from.offsetHeight - innerHeight), to.offsetTop, 2600);
+      if (!alive()) return;
+      await wait(i + 1 === sections.length - 1 ? 2500 : 4200);
+    }
+    if (alive()) setTour(null);
+  }, [driving, stopDrive]);
+  // Any scroll, swipe or key of the visitor's own ends the tour.
+  const touring = tour !== null;
+  useEffect(() => {
+    if (!touring) return;
+    const cancel = e => { if (!e.target.closest?.('.tour')) stopTour(); };
+    const types = ['wheel', 'touchstart', 'keydown'];
+    types.forEach(t => addEventListener(t, cancel, { passive: true }));
+    return () => types.forEach(t => removeEventListener(t, cancel));
+  }, [touring, stopTour]);
+
+  // The scroll hint goes once the visitor has moved.
+  useEffect(() => {
+    const root = document.documentElement, onScroll = () => root.classList.toggle('scrolled', scrollY > 40);
+    onScroll(); addEventListener('scroll', onScroll, { passive: true });
+    return () => removeEventListener('scroll', onScroll);
+  }, []);
+  const ask = text => { setDetail(null); setChat(true); setQuestion({ text }); };
+
   return (
-    <div className="bg-black text-white min-h-screen cosmic-bg">
+    <>
       <Head>
-        <title>Moch. Aril Indra Permana - Data Scientist Portfolio</title>
-        <meta name="description" content="Senior Data Scientist portfolio showcasing expertise in machine learning, data analytics, and AI solutions." />
-        <link rel="icon" href="/favicon.ico" />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#dbe4ea" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <link rel="icon" href="/line/icon.svg" type="image/svg+xml" />
       </Head>
+      <a className="skip" href="#central">Skip to content</a>
+      <canvas id="world" ref={canvas} aria-hidden="true" />
+      <Header active={active} markerRef={marker} onList={() => setList(true)} onDrive={driving ? stopDrive : startDrive} driving={driving} />
+      <Pins pinRefs={pinRefs} onPick={pick} driving={driving} waitingAt={driving ? missions.waitingAt : null} />
+      {driving && <DriveHud state={dash} api={() => world.current} onDetail={setDetail} onExit={stopDrive} autoOpen={autoOpen} onAutoOpen={changeAutoOpen} missions={missions} />}
+      {tour && (
+        <div className="tour" role="status">
+          <span className="label">Tour {tour.at} of {tour.total}</span>
+          <strong>{tour.name}</strong>
+          <button className="btn small ghost" type="button" onClick={stopTour}>Stop tour</button>
+        </div>
+      )}
+      <div className="scroll-hint needs-3d" aria-hidden="true">
+        <span className="mouse"><i /></span>
+        <span className="for-mouse">Scroll down to move the train</span>
+        <span className="for-touch">Swipe up to move the train</span>
+      </div>
 
-      <Header />
-
-      <main className="pt-16">
-        <section className="h-screen flex items-center justify-center bg-[url('/background/background_mission.jpg')] bg-cover bg-center relative overflow-hidden">
-          <div className="absolute inset-0 bg-black bg-opacity-50"></div>
-          <div className="container mx-auto px-6 text-center relative z-10">
-            <motion.h1 
-              className="text-6xl font-bold mb-4 space-glow neon-text"
-              initial={{ opacity: 0, y: -50 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-            >
-              Moch. Aril Indra Permana
-            </motion.h1>
-            <motion.p 
-              className="text-2xl mb-8 text-blue-300 flex items-center justify-center gap-3"
-              initial={{ opacity: 0, y: 50 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.4 }}
-            >
-              Senior Data Scientist 
-              <svg 
-                className="w-6 h-6 text-yellow-400 animate-pulse"
-                viewBox="0 0 24 24" 
-                fill="white"
-              >
-                <path d="M12 0L15.708 8.472L24 9.116L17.316 15.056L19.472 24L12 19.252L4.528 24L6.684 15.056L0 9.116L8.292 8.472L12 0Z"/>
-              </svg>
-              Founder of{" "}
-              <a 
-                href="https://www.moskal.id/" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="text-blue-400 hover:text-blue-200 transition-colors duration-300 hover:underline"
-              >
-                Moskal.id
-              </a>
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, scale: 0.5 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: 0.6 }}
-            >
-              <ShinyButton onClick={scrollToMissionBrief} className="text-lg">
-                Launch into My Work
-              </ShinyButton>
-            </motion.div>
+      <main>
+        <section className="stop hero" id="central">
+          <div className="stick">
+            <div className="hero-copy">
+              <h1>From raw data to working AI.</h1>
+              <p>I’m {ME.name}, AI Lead at PT Kaldu Sari Nabati Indonesia. Ride the line through the work that got me here.</p>
+              <div className="row">
+                <button className="btn needs-3d" type="button" onClick={startTour}>Take the 1-minute tour</button>
+                <button className="btn ghost needs-3d" type="button" onClick={startDrive}>Drive the train</button>
+                <a className="btn ghost" href={ME.cv.href} download={ME.cv.file}>Download CV</a>
+              </div>
+              <p className="alt">Prefer reading? <button className="linky" type="button" onClick={() => setList(true)}>Open the list view</button></p>
+            </div>
           </div>
         </section>
-
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.8 }}
-          className="gate-effect"
-          ref={missionBriefRef}
-        >
-          <AboutMe />
-          <Experience />
-          <Skills />
-          <Achievements />
-          <Contact />
-        </motion.div>
+        {STOPS.slice(1).map(s => <Stop key={s.id} stop={s} onDetail={setDetail} />)}
       </main>
 
-      <Footer />
-      <ChatBot />
-    </div>
+      <Chat open={chat} setOpen={setChat} active={active} question={question} onDetail={openDetail} />
+      <Detail id={detail} onChange={openDetail} onClose={() => setDetail(null)} onAsk={ask} />
+      <ListView open={list} onClose={() => setList(false)} />
+    </>
   );
 }

@@ -90,6 +90,30 @@ const AchievementCard = ({ title, event, date, description, index, logo, techSta
 const Achievements = () => {
   const achievements = [
     {
+      title: "1st Place - Sectors Hackathon 2026",
+      event: "Sectors",
+      date: "Oct 2026",
+      logo: "sectors.svg",
+      description: "Won first place with Gali, which analyzes Indonesian coal companies by their physical assets: reserves, permits, costs and export markets.",
+      techStack: ["Python", "FastAPI", "PostgreSQL", "Redis", "Next JS", "Gemini", "VertexAI"]
+    },
+    {
+      title: "Top 10 Satu Innovation 2026",
+      event: "Indosat (internal innovation event)",
+      date: "2026",
+      logo: "indosat.svg",
+      description: "Placed in the top 10 of Indosat's internal innovation event while working as Senior Agentic AI Platform Engineer.",
+      techStack: []
+    },
+    {
+      title: "Top 20 Healthkathon 2026",
+      event: "BPJS Kesehatan",
+      date: "2026",
+      logo: "bpjs.svg",
+      description: "Placed in the top 20 of the healthcare innovation hackathon organized by BPJS Kesehatan.",
+      techStack: []
+    },
+    {
       title: "Top 10 Hackathon 'AI for Impact for APAC Region'",
       event: "Hack2skill",
       date: "Dec 2024",
