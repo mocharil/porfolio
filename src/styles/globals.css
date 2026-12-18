@@ -1,0 +1,348 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primary: 214 100% 60%; /* This is a blue color (hsl) */
+  --space-blue: 210 100% 56%;
+  --cosmic-purple: 270 100% 60%;
+}
+
+@layer base {
+  body {
+    @apply bg-black text-white font-sans;
+    background-image: url('/images/stars-background.jpg');
+    background-attachment: fixed;
+    background-size: cover;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-bold;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply px-6 py-2 rounded-full transition duration-300 font-semibold;
+  }
+
+  .btn-primary {
+    @apply bg-blue-500 text-white hover:bg-blue-600;
+  }
+
+  .btn-secondary {
+    @apply bg-gray-700 text-white hover:bg-gray-600;
+  }
+
+  .section-title {
+    @apply text-4xl md:text-5xl font-bold text-center mb-12 text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500;
+  }
+
+  .card {
+    @apply bg-gray-800 bg-opacity-80 p-6 rounded-lg shadow-md hover:shadow-lg transition duration-300 backdrop-filter backdrop-blur-sm;
+  }
+
+  /* ChatBot styles */
+  .chatbot-container {
+    @apply fixed bottom-4 right-4 z-50;
+  }
+
+  .chatbot-toggle {
+    @apply bg-blue-600 hover:bg-blue-700 text-white font-bold p-2 rounded-full shadow-lg transition duration-300 ease-in-out transform hover:scale-105 relative;
+  }
+
+  .chatbot-toggle img {
+    @apply w-16 h-16; /* Changed from w-15 h-15 to w-16 h-16 */
+  }
+
+  .chat-bubble {
+    @apply absolute -top-16 -left-32 bg-white text-blue-600 px-4 py-2 rounded-lg shadow-md text-sm w-48;
+    animation: fadeInOut 3s infinite;
+  }
+
+  .chat-bubble::after {
+    content: '';
+    @apply absolute bottom-0 right-4 w-0 h-0;
+    border-left: 8px solid transparent;
+    border-right: 8px solid transparent;
+    border-top: 8px solid white;
+    transform: translateY(100%);
+  }
+
+  .chatbot-window {
+    @apply absolute bottom-16 right-0 w-96 h-[32rem] bg-gray-900 bg-opacity-90 rounded-lg shadow-xl flex flex-col border border-blue-500;
+  }
+
+  .chatbot-header {
+    @apply bg-blue-600 text-white py-3 px-4 rounded-t-lg flex justify-between items-center;
+  }
+
+  .chatbot-messages {
+    @apply flex-1 overflow-y-auto p-4;
+  }
+
+  .chatbot-message {
+    @apply mb-4;
+  }
+
+  .chatbot-message-user {
+    @apply text-right;
+  }
+
+  .chatbot-message-bot {
+    @apply text-left;
+  }
+
+  .chatbot-message-content {
+    @apply inline-block p-2 rounded-lg;
+  }
+
+  .chatbot-message-user .chatbot-message-content {
+    @apply bg-blue-600 text-white;
+  }
+
+  .chatbot-message-bot .chatbot-message-content {
+    @apply bg-gray-700 text-blue-200;
+  }
+
+  .chatbot-input {
+    @apply border-t border-blue-500 p-4 flex;
+  }
+
+  .chatbot-input-field {
+    @apply flex-1 bg-gray-800 text-white border border-blue-500 rounded-l-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500;
+  }
+
+  .chatbot-send-button {
+    @apply bg-blue-600 text-white px-4 py-2 rounded-r-lg hover:bg-blue-700 transition duration-300 ease-in-out;
+  }
+}
+
+/* Custom animations */
+@keyframes twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.twinkle {
+  animation: twinkle 2s infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.float {
+  animation: float 5s ease-in-out infinite;
+}
+
+/* Add Marquee animation */
+@keyframes scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-50% - 0.5rem));
+  }
+}
+
+.animate-scroll {
+  animation: scroll 20s linear infinite;
+}
+
+/* Gate effect animation */
+@keyframes gateOpen {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+  100% {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+}
+
+.gate-effect {
+  animation: gateOpen 0.5s ease-out forwards;
+}
+
+/* Space glow effect */
+.space-glow {
+  text-shadow: 0 0 5px rgba(66, 153, 225, 0.5), 0 0 10px rgba(66, 153, 225, 0.3), 0 0 15px rgba(66, 153, 225, 0.1);
+}
+
+/* Cosmic background */
+.cosmic-bg {
+  background-image: radial-gradient(circle at center, rgba(76, 29, 149, 0.1) 0%, rgba(17, 24, 39, 0.7) 100%);
+}
+
+/* Star field animation */
+@keyframes twinkle-star {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.star {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background-color: white;
+  border-radius: 50%;
+}
+
+.star:nth-child(3n) {
+  animation: twinkle-star 3s infinite;
+}
+
+.star:nth-child(3n+1) {
+  animation: twinkle-star 4s infinite;
+}
+
+.star:nth-child(3n+2) {
+  animation: twinkle-star 5s infinite;
+}
+
+/* Responsive typography */
+@screen sm {
+  .section-title {
+    @apply text-5xl;
+  }
+}
+
+@screen md {
+  .section-title {
+    @apply text-6xl;
+  }
+}
+
+/* Scrollbar styles */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1a202c;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, #4a5568, #2d3748);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(to bottom, #718096, #4a5568);
+}
+
+/* Neon text effect */
+.neon-text {
+  color: #fff;
+  text-shadow:
+    0 0 5px #fff,
+    0 0 10px #fff,
+    0 0 20px #fff,
+    0 0 40px #0ff,
+    0 0 80px #0ff,
+    0 0 90px #0ff,
+    0 0 100px #0ff,
+    0 0 150px #0ff;
+}
+
+/* Responsive ChatBot styles */
+@media (max-width: 640px) {
+  .chatbot-window {
+    @apply w-full h-[calc(100vh-8rem)] bottom-20 right-0 left-0;
+  }
+
+  .chatbot-toggle {
+    @apply fixed bottom-4 right-4 z-50;
+  }
+}
+
+/* ChatBot icon animation */
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.animate-bounce {
+  animation: bounce 0.5s ease-in-out;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.chatbot-toggle img {
+  transition: transform 0.5s ease-in-out;
+}
+
+.chatbot-toggle img.rotate-180 {
+  transform: rotate(180deg);
+}
+
+@keyframes fadeInOut {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-20px); }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(var(--scroll-direction, -1) * 50%));
+  }
+}
+
+.animate-marquee {
+  animation: marquee var(--scroll-duration, 40s) linear infinite;
+}
+
+@keyframes marquee-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes marquee-right {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-marquee-left {
+  animation: marquee-left var(--marquee-duration, 20s) linear infinite;
+}
+
+.animate-marquee-right {
+  animation: marquee-right var(--marquee-duration, 20s) linear infinite;
+}
