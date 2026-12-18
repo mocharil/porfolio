@@ -49,10 +49,15 @@ export default function Home() {
     const root = document.documentElement;
     const track = createTrack([...document.querySelectorAll('.stop')]);
     const onMove = u => {
-      if (marker.current) marker.current.style.left = `${(u / (STOPS.length - 1)) * 100}%`;
+      if (marker.current) {
+        marker.current.style.left = `${(u / (STOPS.length - 1)) * 100}%`;
+        // The little train faces the way the visitor is travelling.
+        if (Math.abs(u - lastU) > 0.002) marker.current.classList.toggle('back', u < lastU);
+        lastU = u;
+      }
       setActive(Math.round(u)); // React skips the render when the value is unchanged
     };
-    let stop = () => {}, gone = false;
+    let stop = () => {}, gone = false, lastU = 0;
     const world3d = world;
     onMove(track.read().u);
 
